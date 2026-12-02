@@ -6,7 +6,7 @@ on:
       tag:
         description: New release revision tag (application version is unchanged)
         required: true
-        default: v0.1.8-r11
+        default: v0.1.8-r12
 
 permissions:
   contents: read

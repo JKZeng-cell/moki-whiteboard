@@ -129,6 +129,7 @@ declare global {
       desktopSettings?: import('../../../../shared/desktop-settings-contract.js').DesktopSettingsBridge;
       clientUpdates?: import('../../../../shared/client-update-contract.js').ClientUpdatesBridge;
       resourceCache?: import('../../../../shared/resource-cache-contract.js').ResourceCacheBridge;
+      dataLocation?: import('../../../../shared/data-location-contract.js').DataLocationBridge;
       appearance?: {
         setColorSchemePreference(preference: "system" | "light" | "dark"): Promise<boolean>;
         onColorSchemePreferenceChange(

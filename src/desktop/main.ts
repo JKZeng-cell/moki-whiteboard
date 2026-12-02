@@ -17,6 +17,7 @@ import {DesktopUpdates} from './updates.js';
 import {desktopCachePaths} from './runtime-paths.js';
 import {DesktopSettings,AUTOSTART_ARGUMENT} from './settings.js';
 import {DesktopLifecycle} from './lifecycle.js';
+import {DesktopDataLocation} from './data-location.js';
 import {WindowSaves} from './window-saves.js';
 import {boardWindowId,boardWindowPath} from './board-windows.js';
 import { dirname, join } from "node:path";
@@ -26,6 +27,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 let server: Awaited<ReturnType<typeof createApp>> | undefined;
 let store: WhiteboardStore | undefined;
 let resourceCache:ResourceCache|undefined;
+let dataLocation:DesktopDataLocation|undefined;
+let migrationWindow:BrowserWindow|undefined;
+let relaunchAfterQuit=false;
+let migrationErrorShown=false;
 let documents:WhiteboardDocuments|undefined;
 let activeWindow: BrowserWindow | undefined;
 const windows=new Set<BrowserWindow>(),claims=new Map<BrowserWindow,string>();
@@ -52,8 +57,8 @@ const lifecycle=new DesktopLifecycle({
   const all=liveWindows();try{await windowSaves.prepareAll(all);}catch(error){await Promise.allSettled(all.map(cancelWindowClose));const failed=(error as {windows?:BrowserWindow[]}).windows?.[0];if(failed)revealWindow(failed);throw error;}
  },
  stop:async()=>{try{await updates?.dispose();await server?.close();}finally{store?.close();tray?.destroy();}},
- exit:()=>app.exit(Number(process.exitCode??0)),
- failed:error=>{console.error('退出前保存失败：',error);if(process.env.MOKI_WHITEBOARD_SMOKE==='1'){app.exit(1);return;}void openWindow();dialog.showErrorBox('白板尚未保存，未退出',String(error));}
+ exit:()=>{if(relaunchAfterQuit)app.relaunch();app.exit(Number(process.exitCode??0));},
+ failed:error=>{relaunchAfterQuit=false;console.error('退出前保存失败：',error);if(process.env.MOKI_WHITEBOARD_SMOKE==='1'){app.exit(1);return;}void openWindow();dialog.showErrorBox('白板尚未保存，未退出',String(error));}
 });
 const pendingWhiteboards = new WhiteboardOpenQueue(()=>{
  const win=activeWindow&&!activeWindow.isDestroyed()?activeWindow:liveWindows()[0];
@@ -76,7 +81,15 @@ function installDesktopBridge(){
  handle('moki:update-download',()=>updates!.download());
  handle('moki:update-reveal',()=>updates!.reveal());
  handle('moki:cache-get',()=>{if(!resourceCache)throw new Error('当前连接不是独立客户端本地服务');return resourceCache.info();});
- handle('moki:cache-set',(path:unknown)=>{if(!resourceCache)throw new Error('当前连接不是独立客户端本地服务');if(path!==null&&typeof path!=='string')throw new Error('素材路径无效');return resourceCache.schedule(path);});
+ handle('moki:cache-set',(path:unknown)=>{if(dataLocation?.get().pendingPath)throw new Error('已安排整体数据迁移，请完成或取消后再修改素材缓存路径');if(!resourceCache)throw new Error('当前连接不是独立客户端本地服务');if(path!==null&&typeof path!=='string')throw new Error('素材路径无效');return resourceCache.schedule(path);});
+ handle('moki:data-get',()=>dataLocation!.get());
+ handle('moki:data-set',(path:unknown)=>{if(typeof path!=='string')throw new Error('数据路径无效');return dataLocation!.schedule(path,resourceCache?.path);});
+ handle('moki:data-cancel',()=>dataLocation!.cancel());
+ handle('moki:data-restart',async()=>{
+  if(!dataLocation?.get().canChange||!dataLocation.get().pendingPath)throw new Error('请先选择并保存新的数据位置');
+  relaunchAfterQuit=true;await lifecycle.quit();
+  if(!lifecycle.exiting)throw new Error('白板尚未保存，未重启或迁移。请保存后重试。');
+ });
  handleWindow('moki:select-file',async win=>{const result=await dialog.showOpenDialog(win,{properties:['openFile']});return result.canceled?null:result.filePaths[0]??null;});
  handleWindow('moki:select-folder',async win=>{const result=await dialog.showOpenDialog(win,{properties:['openDirectory']});return result.canceled?null:result.filePaths[0]??null;});
  handleWindow('moki:save-path',async(win,name:string)=>{const result=await dialog.showSaveDialog(win,{defaultPath:String(name)});return result.canceled?null:result.filePath??null;});
@@ -169,11 +182,18 @@ async function waitForServer(url: string): Promise<void> {
 
 async function createWindow(show:boolean,path='/') {
   if (!process.env.MOKI_WHITEBOARD_EXTERNAL_SERVER && !server) {
-    const dataPath = process.env.MOKI_WHITEBOARD_DATA ?? (app.isPackaged ? join(app.getPath("userData"), "moki-whiteboard.db") : join(process.cwd(), "data", "moki-whiteboard.db"));
+    if(dataLocation!.get().pendingPath){
+     migrationWindow=new BrowserWindow({width:440,height:210,resizable:false,minimizable:false,maximizable:false,title:'正在迁移白板数据',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
+     migrationWindow.on('close',event=>event.preventDefault());
+     await migrationWindow.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent('<!doctype html><meta charset="utf-8"><style>body{font:14px/1.8 system-ui;background:#f4f5fa;color:#30364d;padding:20px}h3{color:#625bc5} @media(prefers-color-scheme:dark){body{background:#1b2030;color:#e8e8f2}}</style><h3>正在迁移白板数据…</h3><p>正在复制并校验数据库和素材，请保持应用打开。原位置的数据会保留。</p>'));
+     await dataLocation!.activate(value=>{if(!migrationWindow?.isDestroyed()){const ratio=value.totalBytes?Math.min(1,value.completedBytes/value.totalBytes):0;migrationWindow?.setProgressBar(ratio||2);migrationWindow?.setTitle('正在迁移白板数据 · '+Math.round(ratio*100)+'%');}});
+    }
+    const dataPath = dataLocation!.dataPath;
     store=new WhiteboardStore(dataPath);
     documents=new WhiteboardDocuments(store);
     const paths=desktopCachePaths(process.platform,process.execPath,app.getPath('userData'));
-    resourceCache=new ResourceCache(store,app.isPackaged&&!process.env.MOKI_WHITEBOARD_DATA?paths.defaultPath:legacyResourcePath(store),app.isPackaged?paths.installPath:undefined);
+    const defaultMaterials=dataLocation!.get().path!==dataLocation!.get().defaultPath?join(dataLocation!.get().path,'resources'):app.isPackaged&&!process.env.MOKI_WHITEBOARD_DATA?paths.defaultPath:legacyResourcePath(store);
+    resourceCache=new ResourceCache(store,defaultMaterials,app.isPackaged?paths.installPath:undefined);
     try{resourceCache.activate();}catch(error){resourceCache.error='素材目录初始化或迁移失败，继续使用原目录：'+String(error);}
     const runtimeRoot=app.isPackaged?join(app.getAppPath()+'.unpacked','dist'):join(here,'..');
     server=await createApp({store,resourceCache,webRoot:join(runtimeRoot,'web'),mcpRuntime:{command:process.execPath,env:{ELECTRON_RUN_AS_NODE:'1'},entryPath:join(runtimeRoot,'mcp/server.js')}});
@@ -184,6 +204,7 @@ async function createWindow(show:boolean,path='/') {
   await waitForServer(`${localOrigin}/api/health`);
   const win = new BrowserWindow({ show:false,width: 1440, height: 900, minWidth: 760, minHeight: 560, backgroundColor: "#f2f1f7", title: "MOKI 白板",icon:join(iconRoot(),'moki-whiteboard-icon.png'), webPreferences: { contextIsolation: true, sandbox: true, preload:join(here,'preload.cjs') } });
   windows.add(win);activeWindow=win;const initialBoard=boardWindowId(localOrigin+path,localOrigin);if(initialBoard)claims.set(win,initialBoard);
+  migrationWindow?.destroy();migrationWindow=undefined;
   win.on('focus',()=>{activeWindow=win;updateTrayMenu();});
   win.on('page-title-updated',()=>setImmediate(updateTrayMenu));
   const navigated=()=>{claims.delete(win);updateTrayMenu();};win.webContents.on('did-navigate-in-page',navigated);win.webContents.on('did-finish-load',navigated);
@@ -260,6 +281,9 @@ async function createWindow(show:boolean,path='/') {
         await wait(()=>localStorage.getItem('moki-whiteboard-theme')==='system');
         document.querySelector('#settings-tab-cache').click();
         await wait(()=>document.querySelector('#material-cache-path')?.value===${JSON.stringify(pending)});
+        const location=await window.mokiDesktop.dataLocation.get();
+        await wait(()=>document.querySelector('#whiteboard-data-path')?.value===location.path);
+        if(location.dataPath!==${JSON.stringify(dataLocation?.dataPath)}||location.canChange!==false)throw new Error('Data location bridge or override state mismatch');
         document.querySelector('#settings-tab-mcp').click();
         await wait(()=>document.querySelector('[aria-label="MCP 连接方式"]'));
         document.querySelector('.mcp-config-details').open=true;
@@ -269,7 +293,7 @@ async function createWindow(show:boolean,path='/') {
         await wait(()=>!document.querySelector('.native-settings-modal'));
         const updateState=await window.mokiDesktop.clientUpdates.get();
         if(updateState.currentTag!==${JSON.stringify(APP_RELEASE_TAG)})throw new Error('Update package revision mismatch');
-        return {tabs,about:true,appVersion:${JSON.stringify(APP_VERSION)},releaseTag:updateState.currentTag,updaterBridge:true,themeChanged:true,mcpConfig:true,agentInstructions:true,desktopSettings:true,cacheBridge:true,cachePath:initial.path,pendingPath:scheduled.pendingPath,activePathUnchanged:initial.path===scheduled.path};
+        return {tabs,about:true,appVersion:${JSON.stringify(APP_VERSION)},releaseTag:updateState.currentTag,updaterBridge:true,themeChanged:true,mcpConfig:true,agentInstructions:true,desktopSettings:true,dataLocation:true,cacheBridge:true,cachePath:initial.path,pendingPath:scheduled.pendingPath,activePathUnchanged:initial.path===scheduled.path};
       })()`);
       if(settingsSmoke?.tabs!==4||settingsSmoke?.activePathUnchanged!==true)throw new Error('Unified settings smoke failed');
     }
@@ -290,10 +314,15 @@ async function createWindow(show:boolean,path='/') {
     const failed=!result.shell||!bridge.preload||!bridge.portable||(process.env.MOKI_WHITEBOARD_SMOKE_BOARD&&!native);
     setTimeout(() => {process.exitCode=failed?1:0;app.quit();}, 250);
   }
+  if(dataLocation?.error&&!migrationErrorShown){migrationErrorShown=true;dialog.showErrorBox('白板数据迁移未完成',dataLocation.error+'\n请在设置 → 数据与素材中取消迁移，或重新选择空文件夹。');}
   updateTrayMenu();return win;
 }
 
 if(primary)app.whenReady().then(async () => {
+  const defaultDataPath=process.env.MOKI_WHITEBOARD_DATA??(app.isPackaged?join(app.getPath('userData'),'moki-whiteboard.db'):join(process.cwd(),'data','moki-whiteboard.db'));
+  dataLocation=new DesktopDataLocation({configPath:join(app.getPath('userData'),'data-location.json'),defaultDataPath,
+   ...(app.isPackaged?{installPath:desktopCachePaths(process.platform,process.execPath,app.getPath('userData')).installPath}:{}),
+   ...(process.env.MOKI_WHITEBOARD_EXTERNAL_SERVER?{disabledReason:'当前由外部服务管理数据，请在服务端修改数据位置。'}:process.env.MOKI_WHITEBOARD_DATA?{disabledReason:'数据路径由 MOKI_WHITEBOARD_DATA 环境变量指定，请在启动配置中管理这一位置。'}:{})});
   desktopSettings=new DesktopSettings(join(app.getPath('userData'),'desktop-settings.json'),app,process.platform,app.isPackaged,process.execPath);
   updates=new DesktopUpdates({currentTag:APP_RELEASE_TAG,platform:process.platform,arch:process.arch,enabled:app.isPackaged,
    fetch:(url,init)=>net.fetch(url,init),
@@ -310,5 +339,5 @@ if(primary)app.whenReady().then(async () => {
   if(process.env.MOKI_WHITEBOARD_SMOKE!=='1')updates.start();
   app.on('activate',()=>{void openWindow().catch(showWindowError);});
 }).catch(async error=>{console.error(error);if(process.env.MOKI_WHITEBOARD_SMOKE!=='1')dialog.showErrorBox('MOKI 白板启动失败',String(error));await server?.close();store?.close();app.exit(1);});
-app.on("window-all-closed", () => { if (!lifecycle.exiting)void lifecycle.quit(); });
+app.on("window-all-closed", () => { if (!lifecycle.exiting&&!migrationWindow)void lifecycle.quit(); });
 app.on('before-quit',event=>lifecycle.beforeQuit(event));

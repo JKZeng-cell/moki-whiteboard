@@ -2,6 +2,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,unlinkSync,writeFileSync} from 'node:fs';
 import {basename,dirname,isAbsolute,join,parse,relative,resolve,sep} from 'node:path';
 import type {WhiteboardStore} from './store.js';
+import type {DatabaseSync} from 'node:sqlite';
 
 import type {ResourceCacheSettings} from '../shared/resource-cache-contract.js';
 export type {ResourceCacheSettings} from '../shared/resource-cache-contract.js';
@@ -14,6 +15,32 @@ function rewritePaths(value:unknown,from:string,to:string):unknown{
   if(Array.isArray(value))return value.map(item=>rewritePaths(item,from,to));
   if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([name,item])=>[name,rewritePaths(item,from,to)]));
   return value;
+}
+
+/** Rewrite only app-owned resource references; external mappings and audit history are retained. */
+export function resourcePathUpdates(db:DatabaseSync,from:string,to:string){
+  const changes:Array<{table:string;column:string;rowid:number;value:string}>=[];
+  if(from===to)return changes;
+  const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>String(row.name));
+  for(const table of tables){
+    if(table==='whiteboard_documents'){
+      for(const row of db.prepare('SELECT rowid AS _rowid,path FROM whiteboard_documents').iterate()){
+        const path=String(row.path),next=rewritePaths(path,from,to);
+        if(next!==path&&typeof next==='string'){
+          changes.push({table,column:'path',rowid:Number(row._rowid),value:next});
+          changes.push({table,column:'path_key',rowid:Number(row._rowid),value:process.platform==='win32'?next.toLowerCase():next});
+        }
+      }
+      continue;
+    }
+    const column=table==='boards'||/^native_[a-f0-9]+_(?:versions|latest)$/.test(table)?'snapshot_json':table==='native_library'?'item_json':undefined;
+    if(!column)continue;
+    for(const row of db.prepare(`SELECT rowid AS _rowid,${column} AS value FROM "${table}"`).iterate()){
+      const value=JSON.stringify(rewritePaths(JSON.parse(String(row.value)),from,to));
+      if(value!==row.value)changes.push({table,column,rowid:Number(row._rowid),value});
+    }
+  }
+  return changes;
 }
 function copyVerified(source:string,target:string){
   if(!existsSync(source))return;
@@ -72,15 +99,7 @@ export class ResourceCache {
     this.store.db.exec('BEGIN IMMEDIATE');
     try{
     const tables=this.store.db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>String(row.name));
-    const changes:Array<{table:string;column:string;rowid:number;value:string}>=[];
-    if(old!==target)for(const table of tables){
-      const column=table==='boards'||/^native_[a-f0-9]+_(?:versions|latest)$/.test(table)?'snapshot_json':table==='native_library'?'item_json':undefined;
-      if(!column)continue;
-      for(const row of this.store.db.prepare(`SELECT rowid AS _rowid,${column} AS value FROM "${table}"`).all()){
-        const value=JSON.stringify(rewritePaths(JSON.parse(String(row.value)),old,target));
-        if(value!==row.value)changes.push({table,column,rowid:Number(row._rowid),value});
-      }
-    }
+    const changes=resourcePathUpdates(this.store.db,old,target);
     // Small assets retain DB recovery bytes; larger assets live in the material directory.
     if(tables.includes('whiteboard_assets'))for(const row of this.store.db.prepare('SELECT id,content,byte_size FROM whiteboard_assets').all()){
       const content=Buffer.from(row.content as Uint8Array);

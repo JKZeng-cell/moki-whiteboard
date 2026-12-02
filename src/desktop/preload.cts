@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('mokiDesktop',{
  desktopSettings:{get:()=>ipcRenderer.invoke('moki:desktop-get'),set:(update:unknown)=>ipcRenderer.invoke('moki:desktop-set',update),quit:()=>ipcRenderer.invoke('moki:desktop-quit')},
  clientUpdates:{get:()=>ipcRenderer.invoke('moki:update-get'),check:()=>ipcRenderer.invoke('moki:update-check'),download:()=>ipcRenderer.invoke('moki:update-download'),reveal:()=>ipcRenderer.invoke('moki:update-reveal'),onChanged:(listener:(state:unknown)=>void)=>{const handler=(_event:Electron.IpcRendererEvent,state:unknown)=>listener(state);ipcRenderer.on('moki:update-changed',handler);return()=>ipcRenderer.removeListener('moki:update-changed',handler);}},
  resourceCache:{get:()=>ipcRenderer.invoke('moki:cache-get'),set:(path:string|null)=>ipcRenderer.invoke('moki:cache-set',path)},
+ dataLocation:{get:()=>ipcRenderer.invoke('moki:data-get'),set:(path:string)=>ipcRenderer.invoke('moki:data-set',path),cancel:()=>ipcRenderer.invoke('moki:data-cancel'),restart:()=>ipcRenderer.invoke('moki:data-restart')},
  getPathForFile:(file:File)=>webUtils.getPathForFile(file),
  openLocalPath:(path:string)=>ipcRenderer.invoke('moki:open-path',path),
  openExternalUrl:(url:string)=>ipcRenderer.invoke('moki:open-url',url),
