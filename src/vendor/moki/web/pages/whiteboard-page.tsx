@@ -518,15 +518,26 @@ function wrappedAlignmentRows(entries: MeasuredShape[]): MeasuredShape[] {
   const ordered = [...entries].sort(
     (a, b) => a.y - b.y || a.x - b.x || String(a.shape.id).localeCompare(String(b.shape.id)),
   );
-  const rows: MeasuredShape[][] = [];
+  const rows: Array<{ entries: MeasuredShape[]; top: number; bottom: number }> = [];
   for (const entry of ordered) {
-    const row = rows.at(-1);
-    const previous = row?.at(-1);
-    const overlapsCurrentRun = row?.some((item) => rangesOverlap(item.y, item.bottom, entry.y, entry.bottom));
-    if (!row || (previous && entry.centerX < previous.centerX && !overlapsCurrentRun)) rows.push([entry]);
-    else row.push(entry);
+    const candidates = rows.filter((row) => (
+      rangesOverlap(row.top, row.bottom, entry.y, entry.bottom) &&
+      row.entries.every((item) => !rangesOverlap(item.x, item.right, entry.x, entry.right))
+    ));
+    const row = candidates.sort((a, b) => (
+      Math.abs(entry.centerY - (a.top + a.bottom) / 2) -
+      Math.abs(entry.centerY - (b.top + b.bottom) / 2)
+    ))[0];
+    if (!row) rows.push({ entries: [entry], top: entry.y, bottom: entry.bottom });
+    else {
+      row.entries.push(entry);
+      row.top = Math.max(row.top, entry.y);
+      row.bottom = Math.min(row.bottom, entry.bottom);
+    }
   }
-  return rows.map(aggregateAlignmentUnits);
+  // Isolated objects and overlapping piles use the regular edge/center rules.
+  if (!rows.some((row) => row.entries.length > 1)) return [];
+  return rows.map((row) => aggregateAlignmentUnits(row.entries));
 }
 
 function alignmentGroupId(shape: NativeShape): string | undefined {
@@ -2583,6 +2594,12 @@ export function WhiteboardPage({ embedded = false, active = true, boardTitle, in
           y: shape.y + dy,
         }));
       });
+      if (updates.every(({item, nextBoundsX, nextBoundsY}) => (
+        Math.abs(nextBoundsX - item.x) < 1e-7 && Math.abs(nextBoundsY - item.y) < 1e-7
+      ))) {
+        setError("");
+        return;
+      }
       editor.markHistoryStoppingPoint?.("workbench align shapes");
       editor.updateShapes(
         shapeUpdates as Parameters<NativeWhiteboardEditor["updateShapes"]>[0],

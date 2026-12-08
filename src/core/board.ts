@@ -255,7 +255,7 @@ export function deleteElements(snapshot: WhiteboardSnapshot, ids: string[]): str
 }
 
 export function alignElements(snapshot: WhiteboardSnapshot, ids: string[], mode: AlignmentMode): ShapeRecord[] {
-  const selected = ids.map((id) => snapshot.document.store[id]).filter((record): record is ShapeRecord => Boolean(record?.typeName === "shape"));
+  const selected = [...new Set(ids)].map((id) => snapshot.document.store[id]).filter((record): record is ShapeRecord => Boolean(record?.typeName === "shape"));
   if (selected.length < 2) throw new Error("至少选择两个元素才能对齐");
   const bounds = selected.map(shapeBounds);
   const minX = Math.min(...bounds.map((item) => item.x));
@@ -263,28 +263,33 @@ export function alignElements(snapshot: WhiteboardSnapshot, ids: string[], mode:
   const maxX = Math.max(...bounds.map((item) => item.x + item.width));
   const maxY = Math.max(...bounds.map((item) => item.y + item.height));
   const updates = new Map<string, Point>();
+  // Visual bounds can be offset from the shape origin by rotation, scale or
+  // local path coordinates. Translate by the bounds delta, preserving that offset.
+  const moveBounds = (shape: ShapeRecord, box: typeof bounds[number], x: number, y: number) => {
+    updates.set(shape.id, {x: shape.x + (x - box.x), y: shape.y + (y - box.y)});
+  };
   selected.forEach((shape, index) => {
     const box = bounds[index]!;
-    if (mode === "left") updates.set(shape.id, { x: minX, y: shape.y });
-    if (mode === "center-x") updates.set(shape.id, { x: (minX + maxX - box.width) / 2, y: shape.y });
-    if (mode === "right") updates.set(shape.id, { x: maxX - box.width, y: shape.y });
-    if (mode === "top") updates.set(shape.id, { x: shape.x, y: minY });
-    if (mode === "center-y") updates.set(shape.id, { x: shape.x, y: (minY + maxY - box.height) / 2 });
-    if (mode === "bottom") updates.set(shape.id, { x: shape.x, y: maxY - box.height });
+    if (mode === "left") moveBounds(shape, box, minX, box.y);
+    if (mode === "center-x") moveBounds(shape, box, (minX + maxX - box.width) / 2, box.y);
+    if (mode === "right") moveBounds(shape, box, maxX - box.width, box.y);
+    if (mode === "top") moveBounds(shape, box, box.x, minY);
+    if (mode === "center-y") moveBounds(shape, box, box.x, (minY + maxY - box.height) / 2);
+    if (mode === "bottom") moveBounds(shape, box, box.x, maxY - box.height);
   });
   if (mode === "distribute-horizontal") {
     const ordered = selected.map((shape, index) => ({ shape, box: bounds[index]! })).sort((a, b) => a.box.x - b.box.x);
     const total = ordered.reduce((sum, item) => sum + item.box.width, 0);
     const gap = ordered.length > 1 ? (maxX - minX - total) / (ordered.length - 1) : 0;
     let cursor = minX;
-    ordered.forEach(({ shape, box }) => { updates.set(shape.id, { x: cursor, y: shape.y }); cursor += box.width + gap; });
+    ordered.forEach(({ shape, box }) => { moveBounds(shape, box, cursor, box.y); cursor += box.width + gap; });
   }
   if (mode === "distribute-vertical") {
     const ordered = selected.map((shape, index) => ({ shape, box: bounds[index]! })).sort((a, b) => a.box.y - b.box.y);
     const total = ordered.reduce((sum, item) => sum + item.box.height, 0);
     const gap = ordered.length > 1 ? (maxY - minY - total) / (ordered.length - 1) : 0;
     let cursor = minY;
-    ordered.forEach(({ shape, box }) => { updates.set(shape.id, { x: shape.x, y: cursor }); cursor += box.height + gap; });
+    ordered.forEach(({ shape, box }) => { moveBounds(shape, box, box.x, cursor); cursor += box.height + gap; });
   }
   return updateElements(snapshot, [...updates].map(([id, point]) => ({ id, ...point })));
 }

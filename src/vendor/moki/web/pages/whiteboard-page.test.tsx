@@ -2260,6 +2260,48 @@ describe("WhiteboardPage", () => {
     }
   });
 
+  it("does not create an undo step when the visual edges are already aligned", async () => {
+    const boxes = {"shape:a": {x: 10, y: 20, w: 40, h: 30}, "shape:b": {x: 10, y: 120, w: 80, h: 40}};
+    tldraw.editor.getSelectedShapeIds.mockReturnValue(Object.keys(boxes));
+    tldraw.editor.getShape.mockImplementation((id: keyof typeof boxes) => ({id, type: "image", x: boxes[id].x, y: boxes[id].y, props: {}}));
+    tldraw.editor.getShapePageBounds.mockImplementation((id: keyof typeof boxes) => boxes[id]);
+    render(<MemoryRouter><WhiteboardPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole("button", {name: "对齐工具"}));
+    fireEvent.click(await screen.findByRole("button", {name: "左对齐"}));
+    expect(tldraw.editor.updateShapes).not.toHaveBeenCalled();
+    expect(tldraw.editor.markHistoryStoppingPoint).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: "rows shifted to the right", xs: [10, 80, 180, 250], ys: [20, 25, 120, 125], heights: [30, 20, 30, 20] },
+    { name: "rows whose vertical order differs from horizontal order", xs: [100, 10, 350, 180], ys: [20, 25, 120, 125], heights: [30, 20, 30, 20] },
+    { name: "a tall asset spanning both rows", xs: [10, 80, 15, 100], ys: [20, 25, 120, 125], heights: [180, 20, 30, 20] },
+  ])("keeps $name together for all vertical alignment commands", async ({xs, ys, heights}) => {
+    const ids = ["shape:a", "shape:b", "shape:c", "shape:d"];
+    const boxes = Object.fromEntries(ids.map((id, i) => [id, {x: xs[i]!, y: ys[i]!, w: 40, h: heights[i]!}]));
+    tldraw.editor.getSelectedShapeIds.mockReturnValue([...ids].reverse());
+    tldraw.editor.getShape.mockImplementation((id: string) => ({id, type: "image", x: boxes[id]!.x, y: boxes[id]!.y, props: {}}));
+    tldraw.editor.getShapePageBounds.mockImplementation((id: string) => boxes[id]);
+    render(<MemoryRouter><WhiteboardPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole("button", {name: "对齐工具"}));
+    const firstHeight = Math.max(ys[0]! + heights[0]!, ys[1]! + heights[1]!) - ys[0]!;
+    const bottom = Math.max(...ys.map((y, i) => y + heights[i]!));
+    const packedHeight = firstHeight + 10 + 30;
+    for (const [button, top] of [
+      ["顶部对齐", 20], ["垂直居中", (20 + bottom - packedHeight) / 2], ["底部对齐", bottom - packedHeight],
+    ] as const) {
+      tldraw.editor.updateShapes.mockClear();
+      fireEvent.click(await screen.findByRole("button", {name: button}));
+      const updates = tldraw.editor.updateShapes.mock.lastCall![0] as Array<{id: string; x: number; y: number}>;
+      for (let i = 0; i < ids.length; i++) {
+        expect(updates.find(item => item.id === ids[i])).toMatchObject({
+          x: xs[i], y: i < 2 ? top + ys[i]! - 20 : top + firstHeight + 10 + ys[i]! - 120,
+        });
+      }
+      expect(new Set(updates.map(item => item.id)).size).toBe(4);
+    }
+  });
+
   it("reloads a clean canvas after an assistant whiteboard update", async () => {
     const assistantSnapshot = {
       ...savedSnapshot,
