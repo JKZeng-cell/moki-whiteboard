@@ -1,0 +1,112 @@
+{
+  "repository": "JKZeng-cell/moki-whiteboard",
+  "tag": "v0.1.8-r13",
+  "version": "0.1.8",
+  "sourceCommit": "c582aa4403c38c067223abadb3af9224b9e8a6f0",
+  "publicationCommit": "c582aa4403c38c067223abadb3af9224b9e8a6f0",
+  "nativeBuildRun": 48012051318,
+  "nativeJobs": {
+    "windows": 147292083703,
+    "macos": 147292084020
+  },
+  "publicationRun": 48012051318,
+  "releaseId": 473387126,
+  "url": "https://github.com/JKZeng-cell/moki-whiteboard/releases/tag/v0.1.8-r13",
+  "nativeChecks": {
+    "windows": {
+      "packaged": true,
+      "mcpTools": 16,
+      "protocolErrors": 0,
+      "officeViewer": true,
+      "settings": true,
+      "dataLocationSettings": true,
+      "trayLifecycle": true,
+      "originalFileSaveAndReopen": true,
+      "multipleBoardWindows": true,
+      "compiledSourceIdentical": true,
+      "sourceFiles": 110
+    },
+    "macos": {
+      "packaged": true,
+      "mcpTools": 16,
+      "protocolErrors": 0,
+      "officeViewer": true,
+      "settings": true,
+      "dataLocationSettings": true,
+      "trayLifecycle": true,
+      "originalFileSaveAndReopen": true,
+      "multipleBoardWindows": true,
+      "compiledSourceIdentical": true,
+      "sourceFiles": 110
+    }
+  },
+  "signing": {
+    "windows": "unsigned",
+    "macOS": "ad-hoc",
+    "developerIDSigned": false,
+    "notarized": false
+  },
+  "publicDownloadsVerified": true,
+  "previousAssetsUnchanged": true,
+  "updater": {
+    "source": "GitHub stable releases",
+    "policy": "automatic check, click to download, verify SHA-256, manual install",
+    "firstSupportedRevision": "v0.1.8-r8"
+  },
+  "files": [
+    {
+      "name": "MOKI-Whiteboard-0.1.8-macOS-arm64.dmg",
+      "bytes": 253413991,
+      "sha256": "e86d59e9de56b5ff596ff3640b240357a960e489f2d67d8e1f74f01bbcfab193",
+      "url": "https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r13/MOKI-Whiteboard-0.1.8-macOS-arm64.dmg"
+    },
+    {
+      "name": "MOKI-Whiteboard-0.1.8-macOS-arm64.zip",
+      "bytes": 258719233,
+      "sha256": "1be7128eec62cc1f016fde80bc1d1733bb86b81a1d43d3a89f9b5bac9d259ec5",
+      "url": "https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r13/MOKI-Whiteboard-0.1.8-macOS-arm64.zip"
+    },
+    {
+      "name": "MOKI-Whiteboard-0.1.8-Windows-x64.zip",
+      "bytes": 280029041,
+      "sha256": "8de5cc7a1d2ffe0858712d8059cc71172cbaa31bb9c572fb258b31540b3f55c0",
+      "url": "https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r13/MOKI-Whiteboard-0.1.8-Windows-x64.zip"
+    },
+    {
+      "name": "MOKI-Whiteboard-Setup-0.1.8-x64.exe",
+      "bytes": 213804807,
+      "sha256": "762352071cb3ade77ac7462e4ced079092c00eec718e6de1cdafd0ce7e3420c6",
+      "url": "https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r13/MOKI-Whiteboard-Setup-0.1.8-x64.exe"
+    },
+    {
+      "name": "MOKI-Whiteboard-Setup-0.1.8-x64.exe.blockmap",
+      "bytes": 222832,
+      "sha256": "9d07f5536c15875352181b1e8e10c7d034c96644eea3ea67144091a10faf2f9e",
+      "url": "https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r13/MOKI-Whiteboard-Setup-0.1.8-x64.exe.blockmap"
+    },
+    {
+      "name": "SHA256SUMS-0.1.8-macOS-arm64.txt",
+      "bytes": 208,
+      "sha256": "0b067e08db1423229e6a45975989172b8d2202c2090a1f0aa7d3f20b88b413d7",
+      "url": "https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r13/SHA256SUMS-0.1.8-macOS-arm64.txt"
+    },
+    {
+      "name": "SHA256SUMS-0.1.8-Windows-x64.txt",
+      "bytes": 317,
+      "sha256": "bd9a31d98d72616d1bdfe6a574a1d6ff87ffcfd5760e045965cd3162bedeb1d4",
+      "url": "https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r13/SHA256SUMS-0.1.8-Windows-x64.txt"
+    },
+    {
+      "name": "SHA256SUMS-0.1.8.txt",
+      "bytes": 525,
+      "sha256": "641778f4dbf29778fd5604ec2bfb3ec6f7b94c73539766907ead11e2d4497cdf",
+      "url": "https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r13/SHA256SUMS-0.1.8.txt"
+    },
+    {
+      "name": "verification-v0.1.8-r13.json",
+      "bytes": 2141,
+      "sha256": "a2839c29ca6cfd091fa123db287c28b431b2aabca9f54104f7a0e47222e9cf07",
+      "url": "https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r13/verification-v0.1.8-r13.json"
+    }
+  ]
+}
