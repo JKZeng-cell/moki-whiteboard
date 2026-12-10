@@ -18,11 +18,11 @@ Use MOKI when an agent needs to organize references, edit a mind map, or manipul
 
 ## Windows 下载 / Windows downloads
 
-Windows x64 · **v0.1.8 · r13 · 2026-12-08 更新 / refresh** · [Release / 更新说明](https://github.com/JKZeng-cell/moki-whiteboard/releases/tag/v0.1.8-r13)
+Windows x64 · **v0.1.8 · r14 · 2026-12-10 更新 / refresh** · [Release / 更新说明](https://github.com/JKZeng-cell/moki-whiteboard/releases/tag/v0.1.8-r14)
 
-- [安装程序 / Installer (.exe)](https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r13/MOKI-Whiteboard-Setup-0.1.8-x64.exe)
-- [免安装包 / Portable ZIP](https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r13/MOKI-Whiteboard-0.1.8-Windows-x64.zip)
-- [SHA-256 校验 / Checksums](https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r13/SHA256SUMS-0.1.8.txt)
+- [安装程序 / Installer (.exe)](https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r14/MOKI-Whiteboard-Setup-0.1.8-x64.exe)
+- [免安装包 / Portable ZIP](https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r14/MOKI-Whiteboard-0.1.8-Windows-x64.zip)
+- [SHA-256 校验 / Checksums](https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r14/SHA256SUMS-0.1.8.txt)
 
 安装包尚未代码签名，Windows 可能显示未知发布者或 SmartScreen 提示。请核对下载文件的 SHA-256。 / Packages are not code-signed; Windows may show an unknown-publisher or SmartScreen warning. Verify the SHA-256 checksum before running.
 
@@ -30,11 +30,11 @@ Windows x64 · **v0.1.8 · r13 · 2026-12-08 更新 / refresh** · [Release / �
 
 ## macOS 下载 / macOS downloads
 
-Apple Silicon（arm64）· **v0.1.8 · r13 · 2026-12-08 更新 / refresh** · [Release / 更新说明](https://github.com/JKZeng-cell/moki-whiteboard/releases/tag/v0.1.8-r13)
+Apple Silicon（arm64）· **v0.1.8 · r14 · 2026-12-10 更新 / refresh** · [Release / 更新说明](https://github.com/JKZeng-cell/moki-whiteboard/releases/tag/v0.1.8-r14)
 
-- [DMG 安装包 / Installer](https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r13/MOKI-Whiteboard-0.1.8-macOS-arm64.dmg)
-- [完整应用 ZIP / App ZIP](https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r13/MOKI-Whiteboard-0.1.8-macOS-arm64.zip)
-- [SHA-256 校验 / Checksums](https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r13/SHA256SUMS-0.1.8-macOS-arm64.txt)
+- [DMG 安装包 / Installer](https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r14/MOKI-Whiteboard-0.1.8-macOS-arm64.dmg)
+- [完整应用 ZIP / App ZIP](https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r14/MOKI-Whiteboard-0.1.8-macOS-arm64.zip)
+- [SHA-256 校验 / Checksums](https://github.com/JKZeng-cell/moki-whiteboard/releases/download/v0.1.8-r14/SHA256SUMS-0.1.8-macOS-arm64.txt)
 
 仅支持 Apple Silicon，暂不支持 Intel Mac。当前应用为 ad-hoc 签名，未进行 Developer ID 签名和 Apple 公证；首次打开受阻时，请看[中文处理步骤](#macos-first-launch)。 / Apple Silicon only; Intel Macs are unavailable. The app is ad-hoc signed, without Developer ID signing or Apple notarization. See [first-launch help](#macos-first-launch-en) if macOS blocks it.
 
@@ -77,6 +77,7 @@ MOKI 白板从 MOKI 工作台的无限白板能力演化而来，提供独立的
 - 思维导图输入宽度：双击节点后拖动输入框右侧拖柄调整宽度，文字自动换行且字号不变；宽度会保存，支持方向键微调、Esc 取消、撤销与重做。
 - 截图与导出：网络图片按 CORS 加载并校验画布可读性，修复 Agent 编辑后自动截图报错。若图片源禁止跨域读取，保留上次缩略图；导出提示先下载并作为本地图片置入，不输出缺图 PNG。
 - 批量素材对齐：多行上下 / 居中错位对齐按整行移动，保留行内及编组的相对位置，修复下一行偏右和高素材跨行时的错位。Agent / API 对旋转、缩放素材按可见边界对齐与均匀分布；重复选择 ID 去重，重复对齐不产生无效撤销记录。
+- 文本与画笔：文本框随换行、删减和字号即时调整高度。已保存的文字重新打开后高度一致。切换画笔或钢笔颜色与粗细时，画布素材保持显示。
 - 编辑交互：多选、旋转、角点缩放、边缘拉伸、编组 / 资料夹、对齐 / 分布、剪贴板、撤销 / 重做和就地文本编辑。
 - 分组整理：将相关内容编组，收起为画布中的虚拟文件夹（资料夹）；需要时再展开，分组管理整洁有序。
 - 页面系统：多页面、页面分组、跨页面内容检索与定位、页面历史版本和恢复。
@@ -192,7 +193,7 @@ npm ci
 npm run desktop:dist:mac
 ```
 
-已发布的 DMG、ZIP 和校验文件可从[上方下载区](#macos-downloads)或 [GitHub Release](https://github.com/JKZeng-cell/moki-whiteboard/releases/tag/v0.1.8-r13) 获取。自行构建也可手动运行 [macOS Packages 工作流](https://github.com/JKZeng-cell/moki-whiteboard/actions/workflows/macos-packages.yml)；其原生构建及客户端 / MCP 验证产物保存为 Actions 附件 30 天，不自动发布到 Release。维护者通过独立发布工作流核对来源和哈希后再发布已验证产物。Intel Mac 暂不提供安装包：当前 Office 公式引擎不支持 `darwin-x64`。
+已发布的 DMG、ZIP 和校验文件可从[上方下载区](#macos-downloads)或 [GitHub Release](https://github.com/JKZeng-cell/moki-whiteboard/releases/tag/v0.1.8-r14) 获取。自行构建也可手动运行 [macOS Packages 工作流](https://github.com/JKZeng-cell/moki-whiteboard/actions/workflows/macos-packages.yml)；其原生构建及客户端 / MCP 验证产物保存为 Actions 附件 30 天，不自动发布到 Release。维护者通过独立发布工作流核对来源和哈希后再发布已验证产物。Intel Mac 暂不提供安装包：当前 Office 公式引擎不支持 `darwin-x64`。
 
 Mac 数据默认在 `~/Library/Application Support/moki-whiteboard`，素材缓存位于其中的 `whiteboard-materials`，与 `.app` 包隔离；可在设置中更改缓存路径。当前构建不使用 Developer ID 签名或 Apple 公证，不能视为 Gatekeeper 已认可的正式签名包。
 
@@ -207,7 +208,7 @@ Mac 数据默认在 `~/Library/Application Support/moki-whiteboard`，素材缓�
 shasum -a 256 ~/Downloads/MOKI-Whiteboard-0.1.8-macOS-arm64.dmg
 ```
 
-本次 DMG 的结果应为 `e86d59e9de56b5ff596ff3640b240357a960e489f2d67d8e1f74f01bbcfab193`；ZIP 的校验值见下载区的 SHA-256 文件。
+本次 DMG 的结果应为 `1bb2345f7a78d32076c7b696379669cdb03d93b4768bcd52d6a31021694032bd`；ZIP 的校验值见下载区的 SHA-256 文件。
 
 3. 尝试打开一次应用。若提示“无法验证开发者”或“Apple 无法验证此 App 是否包含恶意软件”，关闭提示，再前往 **系统设置 → 隐私与安全性 → 安全性 → 仍要打开**，按提示认证并确认打开。Apple 的[官方说明](https://support.apple.com/zh-cn/102445)介绍了这个单个应用例外。
 
@@ -299,6 +300,7 @@ MOKI Whiteboard is a standalone React / Electron application evolved from the in
 - Mind-map input width: double-click a node and drag its right-side handle without scaling the font. Text wraps, widths are saved, arrow keys fine-tune, Escape cancels, and undo/redo remains available.
 - Screenshot safety: load network images with CORS and verify canvas readability before drawing. Fix Agent-triggered thumbnail errors; retain the previous thumbnail and reject incomplete PNG exports if a source disallows CORS. Download and insert those images locally to export them.
 - Batch material alignment: vertical stagger alignment moves entire rows while preserving internal and group offsets, including rows shifted further right and tall assets spanning rows. Agent/API alignment and distribution use visual bounds for rotated or scaled materials. Duplicate IDs count once and repeated completed alignments add no redundant undo step.
+- Text and brush behavior: text editors resize with wrapping, deletions and font size. Saved text reopens at the corresponding height. Canvas images stay visible when brush or pen color and width change.
 - Editing: multi-select, rotation, corner scaling, edge resizing, groups / folders, alignment / distribution, clipboard, undo / redo, and inline text editing.
 - Group organization: group related content and collapse it into a virtual folder on the canvas. Expand it when needed to keep your workspace tidy and organized.
 - Pages: multiple pages, page groups, cross-page content search and navigation, and per-page version history and restoration.
@@ -410,7 +412,7 @@ npm ci
 npm run desktop:dist:mac
 ```
 
-Published DMG / ZIP downloads and checksums are available in the [download section](#macos-downloads) and [GitHub Release](https://github.com/JKZeng-cell/moki-whiteboard/releases/tag/v0.1.8-r13). For your own builds, manually run [macOS Packages](https://github.com/JKZeng-cell/moki-whiteboard/actions/workflows/macos-packages.yml): the native arm64 runner verifies the extracted app and MCP integration, then retains artifacts for 30 days without automatic publication. Maintainers publish verified artifacts separately after checking provenance and hashes. Intel Mac packages are unavailable because the bundled Office formula engine does not support `darwin-x64`.
+Published DMG / ZIP downloads and checksums are available in the [download section](#macos-downloads) and [GitHub Release](https://github.com/JKZeng-cell/moki-whiteboard/releases/tag/v0.1.8-r14). For your own builds, manually run [macOS Packages](https://github.com/JKZeng-cell/moki-whiteboard/actions/workflows/macos-packages.yml): the native arm64 runner verifies the extracted app and MCP integration, then retains artifacts for 30 days without automatic publication. Maintainers publish verified artifacts separately after checking provenance and hashes. Intel Mac packages are unavailable because the bundled Office formula engine does not support `darwin-x64`.
 
 Data defaults to `~/Library/Application Support/moki-whiteboard`; the default asset cache is its `whiteboard-materials` subdirectory, outside the `.app` bundle. The cache path remains configurable. These builds are not Developer ID-signed or Apple-notarized; do not treat them as Gatekeeper-approved distribution builds.
 
@@ -425,7 +427,7 @@ Data defaults to `~/Library/Application Support/moki-whiteboard`; the default as
 shasum -a 256 ~/Downloads/MOKI-Whiteboard-0.1.8-macOS-arm64.dmg
 ```
 
-The DMG hash is `e86d59e9de56b5ff596ff3640b240357a960e489f2d67d8e1f74f01bbcfab193`. ZIP checksums are in the linked checksum file.
+The DMG hash is `1bb2345f7a78d32076c7b696379669cdb03d93b4768bcd52d6a31021694032bd`. ZIP checksums are in the linked checksum file.
 
 3. Try opening the app once. For an unidentified-developer or unverifiable-app alert, dismiss it, then go to **System Settings → Privacy & Security → Security → Open Anyway**. Authenticate and confirm opening. See [Apple's instructions](https://support.apple.com/en-us/102445).
 

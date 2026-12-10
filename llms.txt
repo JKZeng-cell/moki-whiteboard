@@ -12,7 +12,7 @@ Use `whiteboard_list`, then `whiteboard_inspect`; use explicit returned IDs and 
 - [Bilingual README](https://raw.githubusercontent.com/JKZeng-cell/moki-whiteboard/main/README.md): Features, downloads, macOS first-launch help, development, and privacy.
 - [Visual showcase](https://github.com/JKZeng-cell/moki-whiteboard/tree/main/docs/showcase): Eight feature images and explanations.
 - [Windows downloads](https://github.com/JKZeng-cell/moki-whiteboard/releases/latest): x64 installer, portable ZIP, SHA-256 checksums, and signing caveats.
-- [macOS downloads](https://github.com/JKZeng-cell/moki-whiteboard/releases/tag/v0.1.8-r13): Apple Silicon arm64 DMG / ZIP and checksums; no Developer ID signing or Apple notarization. Intel Macs are unavailable.
+- [macOS downloads](https://github.com/JKZeng-cell/moki-whiteboard/releases/tag/v0.1.8-r14): Apple Silicon arm64 DMG / ZIP and checksums; no Developer ID signing or Apple notarization. Intel Macs are unavailable.
 - [MCP implementation](https://raw.githubusercontent.com/JKZeng-cell/moki-whiteboard/main/src/mcp/create-server.ts): Authoritative input schemas, tool annotations, resources, and prompt.
 - [Contributing](https://raw.githubusercontent.com/JKZeng-cell/moki-whiteboard/main/CONTRIBUTING.md): Development workflow.
 - [Security](https://raw.githubusercontent.com/JKZeng-cell/moki-whiteboard/main/SECURITY.md): Vulnerability reporting.
@@ -25,9 +25,9 @@ This file is a supplementary documentation index, not a guarantee of crawler sup
 
 ## Desktop updates
 
-Package revision v0.1.8-r13 supports automatic stable GitHub Release checks, user-initiated SHA-256 verified installer downloads, and manual installation. App version remains 0.1.8. Shared viewers download original media/file selections; page lists remain open across page switches; newly inserted videos can be dragged while loading.
+Package revision v0.1.8-r14 supports automatic stable GitHub Release checks, user-initiated SHA-256 verified installer downloads, and manual installation. App version remains 0.1.8. Shared viewers download original media/file selections; page lists remain open across page switches; newly inserted videos can be dragged while loading.
 
-Shared board browser tabs display the board name and follow renames. Latest package revision: v0.1.8-r13.
+Shared board browser tabs display the board name and follow renames. Latest package revision: v0.1.8-r14.
 
 Dark styling covers page groups, nested resource folders, attachments and menus.
 
@@ -36,3 +36,5 @@ Tool shortcuts appear above the toolbar on hover. Automatic tool switching is en
 Desktop data location can be changed in Settings → Data and materials. Choose an empty folder, save all boards and restart to migrate the database, managed assets, histories, thumbnails and sharing settings with integrity and SHA-256 verification. Original data is retained and external linked files stay in place. Pause agent writes before migrating and reconnect stdio MCP processes with the new command/environment from Settings afterward. An existing standalone MCP process will not switch databases automatically. Guide: https://raw.githubusercontent.com/JKZeng-cell/moki-whiteboard/main/docs/data-location.md
 
 Batch alignment preserves row/group offsets during vertical stagger alignment, including right-shifted rows and tall assets. Agent/API edge and center alignment and equal-gap distribution translate visible bounds back to shape coordinates, including rotation and scale. Repeated element IDs count once. Repeating a completed GUI alignment adds no redundant undo entry.
+
+Inline text editors resize with wrapping, font changes and deletion. Brush or pen style changes keep loaded canvas images visible.
