@@ -536,7 +536,7 @@ function nativeCanvasTextLayout(context: CanvasRenderingContext2D, shape: Native
   const lineHeight = fontSize * 1.35;
   const maxLines = shape.type === "note"
     ? Math.max(1, Math.floor((bounds.h - 32) / lineHeight))
-    : isMindMapNode(shape) ? Number.POSITIVE_INFINITY : 20;
+    : shape.type === "text" || isMindMapNode(shape) ? Number.POSITIVE_INFINITY : 20;
   context.font = font;
   const wrapped = wrapCanvasTextLines(context, text, maxWidth, maxLines);
   const top = nativeCanvasTextStartY(bounds, fontSize, lineHeight, wrapped.length, shape.type === "geo" && isMindMapNode(shape));
@@ -3168,7 +3168,7 @@ export async function exportNativeWhiteboardImage(
       const lineHeight = fontSize * 1.35;
       const maxLines = shape.type === "note"
         ? Math.max(1, Math.floor((bounds.h - 32) / lineHeight))
-        : isMindMapNode(shape) ? Number.POSITIVE_INFINITY : 20;
+        : shape.type === "text" || isMindMapNode(shape) ? Number.POSITIVE_INFINITY : 20;
       const lines = wrapNativeCanvasText(context, text, maxWidth, maxLines);
       let y = nativeCanvasTextStartY(
         bounds,
@@ -4233,6 +4233,14 @@ export function NativeWhiteboard({
   const pastedClipboardRef = useRef({ serialized: "", count: 0 });
   const clipboardNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const drawAgainRef = useRef<() => void>(() => undefined);
+  const draftPaintRef = useRef({ arrowStyle, color, drawColor, drawSize });
+  useLayoutEffect(() => {
+    draftPaintRef.current = { arrowStyle, color, drawColor, drawSize };
+    const action = actionRef.current;
+    if (penDraftRef.current.length || action?.kind === "draw" || action?.kind === "create") {
+      drawAgainRef.current();
+    }
+  }, [arrowStyle, color, drawColor, drawSize]);
   const assistantSelectionExportsRef = useRef(new Map<string, ReturnType<typeof storeVisualSelectionImage>>());
   const linkMetadataRequestsRef = useRef(new Set<string>());
   const [revision, setRevision] = useState(0);
@@ -5133,6 +5141,7 @@ export function NativeWhiteboard({
       const draft = draftRef.current;
       const pointerAction = actionRef.current;
       const penAnchors = penDraftRef.current;
+      const { arrowStyle, color, drawColor, drawSize } = draftPaintRef.current;
       if (penAnchors.length && editor.getCurrentTool() === "pen") {
         context.save();
         context.strokeStyle = nativeCanvasDisplayColor(drawColor, darkCanvas);
@@ -5289,7 +5298,7 @@ export function NativeWhiteboard({
       }
       if (hasLoadingImages) drawAgainRef.current();
     });
-  }, [arrowStyle, color, drawColor, drawSize, editor, ensureImageLoaded, store,readOnly]);
+  }, [editor, ensureImageLoaded, readOnly, store]);
   drawAgainRef.current = scheduleDraw;
 
   useEffect(() => {
@@ -5414,7 +5423,7 @@ export function NativeWhiteboard({
     const style = draft.style ?? textStyle;
     const draftColor = draft.color ?? color;
     const estimatedAutoSize = draft.autoSize ? measureTextDraft(draft, value) : undefined;
-    const measuredAutoSize = draft.autoSize ? draftMeasuredSizeRef.current : undefined;
+    const measuredAutoSize = draft.autoSize && value === draft.value ? draftMeasuredSizeRef.current : undefined;
     const autoSize = estimatedAutoSize
       ? {
           width: Math.max(estimatedAutoSize.width, measuredAutoSize?.width ?? 0),
@@ -6705,7 +6714,7 @@ export function NativeWhiteboard({
   const draftEstimatedWidth = textDraft
     ? Math.max(1, (draftAutoSize?.width ?? textDraft.width ?? 288) * draftCanvasScale)
     : 0;
-  const draftEditorWidth = Math.max(draftEstimatedWidth, draftMeasuredSize?.width ?? 0);
+  const draftEditorWidth = draftEstimatedWidth;
   const draftHorizontalPadding = 16 * draftCanvasScale;
   const scaledDraftFontSize = draftFontSize * draftTextScale * draftCanvasScale;
   const draftEditorColor = draftShape && draftShape.type !== "text"
@@ -6718,7 +6727,9 @@ export function NativeWhiteboard({
     : textDraft?.height
       ? Math.max(1, textDraft.height * draftCanvasScale)
     : Math.max(40 * draftCanvasScale, scaledDraftFontSize * 1.35 + 32 * draftCanvasScale);
-  const draftEditorHeight = Math.max(draftEstimatedHeight, draftMeasuredSize?.height ?? 0);
+  const draftEditorHeight = draftAutoSize
+    ? draftMeasuredSize?.height ?? draftEstimatedHeight
+    : Math.max(draftEstimatedHeight, draftMeasuredSize?.height ?? 0);
   const draftLineCount = (mindMapDraftSize ? draftMeasuredSize?.lines ?? mindMapDraftSize.lines : undefined) ?? Math.max(1, textDraft?.value.split(/\r?\n/u).length ?? 1);
   const draftEditorVisualHeight = draftEditorHeight;
   const draftToolbarBelow = Boolean(draftPosition && draftPosition.top < 64);
@@ -6754,23 +6765,17 @@ export function NativeWhiteboard({
     }
     if (!textDraft?.autoSize) return;
 
-    const previousWidth = input.style.width;
     const previousHeight = input.style.height;
-    input.style.width = "1px";
-    input.style.height = "0px";
-    const computed = window.getComputedStyle(input);
-    const borderWidth = (Number.parseFloat(computed.borderLeftWidth) || 0)
-      + (Number.parseFloat(computed.borderRightWidth) || 0);
-    const borderHeight = (Number.parseFloat(computed.borderTopWidth) || 0)
-      + (Number.parseFloat(computed.borderBottomWidth) || 0);
-    const contentWidth = Math.ceil(input.scrollWidth + borderWidth);
-    input.style.width = `${Math.max(draftEstimatedWidth, contentWidth)}px`;
+    const previousMinHeight = input.style.minHeight;
+    // Measure at the displayed width with both height constraints removed.
+    // scrollHeight otherwise includes the old input height and cannot shrink.
+    input.style.height = input.style.minHeight = "0px";
     const measuredSize = {
-      width: Math.max(draftEstimatedWidth, contentWidth),
-      height: Math.max(draftEstimatedHeight, Math.ceil(input.scrollHeight + borderHeight)),
+      width: draftEstimatedWidth,
+      height: input.scrollHeight || draftEstimatedHeight,
     };
-    input.style.width = previousWidth;
     input.style.height = previousHeight;
+    input.style.minHeight = previousMinHeight;
     draftMeasuredSizeRef.current = {
       width: measuredSize.width / draftCanvasScale,
       height: measuredSize.height / draftCanvasScale,
@@ -6789,6 +6794,7 @@ export function NativeWhiteboard({
     draftHorizontalPadding,
     draftVerticalPadding,
     scaledDraftFontSize,
+    textDraft?.autoSize,
     textDraft?.shapeId,
     textDraft?.value,
   ]);
@@ -7700,7 +7706,7 @@ export function NativeWhiteboard({
             aria-label="输入白板文字"
             data-whiteboard-inline-text-editor={textDraft.shapeId ?? "new"}
             rows={1}
-            wrap={textDraft.autoSize ? "off" : "soft"}
+            wrap="soft"
             value={textDraft.value}
             data-auto-size={textDraft.autoSize ? "true" : "false"}
             placeholder="输入文字…"
@@ -7735,9 +7741,11 @@ export function NativeWhiteboard({
               paddingBottom: draftVerticalPadding,
               color: draftEditorColor,
               borderColor: nativeCanvasSelectionPalette(canvasDark).stroke,
+              borderWidth: draftAutoSize ? 0 : undefined,
+              outline: draftAutoSize ? `1px solid ${nativeCanvasSelectionPalette(canvasDark).stroke}` : undefined,
               fontSize: scaledDraftFontSize,
-              fontFamily: draftIsMindMapNode ? "system-ui, sans-serif" : undefined,
-              wordBreak: draftIsMindMapNode ? "break-all" : undefined,
+              fontFamily: draftAutoSize || draftIsMindMapNode ? "system-ui, sans-serif" : undefined,
+              wordBreak: draftAutoSize || draftIsMindMapNode ? "break-all" : undefined,
               fontWeight: activeDraftStyle.bold ? 700 : 400,
               fontStyle: activeDraftStyle.italic ? "italic" : "normal",
               // The app disables synthetic font faces globally. MOKI CJK has no

@@ -1621,10 +1621,13 @@ describe("native whiteboard history", () => {
     expect(editor!.getShape(textId)?.props.italic).toBe(false);
   });
 
-  it("expands and persists the inline text editor from its browser-measured content size", async () => {
-    mockCanvas();
-    vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(180);
-    vi.spyOn(HTMLTextAreaElement.prototype, "scrollWidth", "get").mockReturnValue(420);
+  it("wraps long drafts and saves the shortened input height after deletion", async () => {
+    const methods = mockCanvas();
+    methods.set("measureText", (text: string) => ({ width: text.length * 18 }));
+    vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLTextAreaElement) {
+      const contentHeight = this.value.length > 100 ? 180 : 56;
+      return Math.max(contentHeight, parseFloat(this.style.minHeight) || 0, parseFloat(this.style.height) || 0);
+    });
     const store = new NativeWhiteboardStore();
     let editor: NativeWhiteboardEditor | undefined;
     render(createElement(NativeWhiteboard, {
@@ -1636,18 +1639,51 @@ describe("native whiteboard history", () => {
     fireEvent.pointerDown(canvas, { button: 0, clientX: 120, clientY: 120, pointerId: 2 });
 
     const input = screen.getByRole("textbox", { name: "输入白板文字" });
-    fireEvent.change(input, { target: { value: "第一行\n第二行\n第三行" } });
+    fireEvent.change(input, { target: { value: "长文字".repeat(50) } });
 
     await waitFor(() => {
-      expect(Number.parseFloat(input.style.width)).toBeGreaterThanOrEqual(420);
-      expect(Number.parseFloat(input.style.height)).toBeGreaterThanOrEqual(180);
+      expect(Number.parseFloat(input.style.width)).toBeLessThanOrEqual(640);
+      expect(Number.parseFloat(input.style.height)).toBe(180);
     });
-    expect(input).toHaveAttribute("wrap", "off");
+    expect(input).toHaveAttribute("wrap", "soft");
+    fireEvent.change(input, { target: { value: "短文" } });
+    expect(Number.parseFloat(input.style.height)).toBe(56);
     fireEvent.blur(input);
     await waitFor(() => expect(editor!.getCurrentPageShapeIds()).toHaveLength(1));
     const shape = editor!.getShape([...editor!.getCurrentPageShapeIds()][0]!);
-    expect(Number(shape?.props.w)).toBeGreaterThanOrEqual(420);
-    expect(Number(shape?.props.h)).toBeGreaterThanOrEqual(180);
+    expect(Number(shape?.props.w)).toBeLessThan(100);
+    expect(Number(shape?.props.h)).toBeLessThan(60);
+  });
+
+  it("keeps loaded canvas images when pen color and thickness change", async () => {
+    const methods = mockCanvas();
+    const drawImage = vi.fn();
+    methods.set("drawImage", drawImage);
+    const setSource = vi.fn();
+    class LoadedImage {
+      naturalWidth = 120;
+      naturalHeight = 80;
+      onload?: () => void;
+      set src(url: string) {
+        setSource(url);
+        if (url) queueMicrotask(() => this.onload?.());
+      }
+    }
+    vi.stubGlobal("Image", LoadedImage);
+    const store = new NativeWhiteboardStore();
+    const editor = new NativeWhiteboardEditor(store);
+    const source = "/api/whiteboard/assets/brush-color-test";
+    store.mutate(snapshot => {
+      snapshot.document.store["asset:brush-color-test"] = { id: "asset:brush-color-test", typeName: "asset", type: "image", props: { src: source, mimeType: "image/png" } };
+    });
+    editor.createShapes([{ type: "image", x: 100, y: 100, props: { assetId: "asset:brush-color-test", w: 120, h: 80 } }]);
+    const { rerender } = render(createElement(NativeWhiteboard, { store, drawColor: "black", drawSize: "m" }));
+    await waitFor(() => expect(drawImage).toHaveBeenCalledWith(expect.any(LoadedImage), 100, 100, 120, 80));
+    drawImage.mockClear();
+    rerender(createElement(NativeWhiteboard, { store, drawColor: "red", drawSize: "xl" }));
+    fireEvent.click(screen.getByRole("button", { name: "放大白板" }));
+    await waitFor(() => expect(drawImage).toHaveBeenCalledWith(expect.any(LoadedImage), 100, 100, 120, 80));
+    expect(setSource.mock.calls).toEqual([[source]]);
   });
 
   it("stores the selected pen thickness on new strokes", async () => {
